@@ -1,0 +1,9 @@
+
+.ant-table-thead > tr > th {
+    background-color: #f9f9ff !important; 
+    font-weight: 600;
+}
+
+.ant-drawer-footer {
+    text-align: right;
+}
