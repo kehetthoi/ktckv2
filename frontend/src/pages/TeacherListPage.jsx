@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, message, Tag, Input, Space, Avatar, Typography } from 'antd';
+import { Table, Button, message, Input, Space, Avatar, Typography } from 'antd';
 import { PlusOutlined, UserOutlined } from '@ant-design/icons';
 import { getTeachers } from '../services/api';
 import CreateTeacherDrawer from '../components/CreateTeacherDrawer';
+import StatusTag from '../components/StatusTag';
 
 const { Text } = Typography;
 
@@ -26,7 +27,7 @@ const TeacherListPage = () => {
                 pageSize: limit,
                 total: res.data.totalItems,
             });
-        } catch (error) {
+        } catch {
             message.error('Tải danh sách giáo viên thất bại');
         } finally {
             setLoading(false);
@@ -82,7 +83,7 @@ const TeacherListPage = () => {
             title: 'Trạng thái',
             dataIndex: 'isActive',
             key: 'isActive',
-            render: isActive => <Tag color={isActive ? 'success' : 'default'}>{isActive ? 'Đang công tác' : 'Đã nghỉ'}</Tag>,
+            render: isActive => <StatusTag active={isActive} activeText="Đang công tác" inactiveText="Đã nghỉ" />,
         },
         {
             title: 'Hành động',
