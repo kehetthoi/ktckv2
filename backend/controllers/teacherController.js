@@ -1,13 +1,14 @@
 import Teacher from "../models/teacherModel.js";
 import User from "../models/userModel.js";
 import mongoose from "mongoose";
+import HttpError from "../errors/httpError.js";
 
-const generateUniqueTeacherCode = async () => {
+const generateUniqueTeacherCode = async (session) => {
   let code;
   let isUnique = false;
   while (!isUnique) {
     code = Math.floor(1000000000 + Math.random() * 9000000000).toString();
-    const existingTeacher = await Teacher.findOne({ code });
+    const existingTeacher = await Teacher.findOne({ code }).session(session);
     if (!existingTeacher) {
       isUnique = true;
     }
@@ -15,7 +16,7 @@ const generateUniqueTeacherCode = async () => {
   return code;
 };
 
-export const getAllTeachers = async (req, res) => {
+export const getAllTeachers = async (req, res, next) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 10;
@@ -55,14 +56,17 @@ export const getAllTeachers = async (req, res) => {
       totalItems: totalTeachers,
     });
   } catch (error) {
-    res.status(500).json({ message: "Error fetching teachers", error });
+    next(error);
   }
 };
 
-export const createTeacher = async (req, res) => {
-  const session = await mongoose.startSession();
-  session.startTransaction();
+export const createTeacher = async (req, res, next) => {
+  let session;
+  let savedTeacher;
+  let operationError;
+
   try {
+    session = await mongoose.startSession();
     const {
       name,
       email,
@@ -75,47 +79,58 @@ export const createTeacher = async (req, res) => {
       teacherPositions,
       degrees,
     } = req.body;
-    const existingUser = await User.findOne({ email }).session(session);
-    if (existingUser) {
-      await session.abortTransaction();
-      session.endSession();
-      return res.status(400).json({ message: "Email already exists" });
-    }
 
-    const newUser = new User({
-      name,
-      email,
-      phoneNumber,
-      address,
-      identity,
-      dob,
-      role: "TEACHER",
+    await session.withTransaction(async () => {
+      const existingUser = await User.findOne({ email }).session(session);
+      if (existingUser) {
+        throw new HttpError(409, "Email already exists");
+      }
+
+      const newUser = new User({
+        name,
+        email,
+        phoneNumber,
+        address,
+        identity,
+        dob,
+        role: "TEACHER",
+      });
+      const savedUser = await newUser.save({ session });
+
+      const teacherCode = await generateUniqueTeacherCode(session);
+
+      const newTeacher = new Teacher({
+        userId: savedUser._id,
+        code: teacherCode,
+        startDate,
+        endDate,
+        teacherPositions,
+        degrees,
+      });
+      savedTeacher = await newTeacher.save({ session });
     });
-    const savedUser = await newUser.save({ session });
-
-    const teacherCode = await generateUniqueTeacherCode();
-
-    const newTeacher = new Teacher({
-      userId: savedUser._id,
-      code: teacherCode,
-      startDate,
-      endDate,
-      teacherPositions,
-      degrees,
-    });
-    const savedTeacher = await newTeacher.save({ session });
-
-    await session.commitTransaction();
-    session.endSession();
-
-    res
-      .status(201)
-      .json({ message: "Teacher created successfully", teacher: savedTeacher });
   } catch (error) {
-    await session.abortTransaction();
-    session.endSession();
-    res
-      .status(500)
-      .json({ message: "Error creating teacher", error: error.message });
+    operationError = error;
   }
+
+  if (session) {
+    try {
+      await session.endSession();
+    } catch (error) {
+      operationError = operationError
+        ? new AggregateError(
+            [operationError, error],
+            "Teacher creation failed and the database session could not close"
+          )
+        : error;
+    }
+  }
+
+  if (operationError) {
+    return next(operationError);
+  }
+
+  return res
+    .status(201)
+    .json({ message: "Teacher created successfully", teacher: savedTeacher });
 };
