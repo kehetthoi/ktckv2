@@ -3,6 +3,7 @@ import { Table, Button, message, Tag, Input, Space, Avatar, Typography } from 'a
 import { PlusOutlined, UserOutlined } from '@ant-design/icons';
 import { getTeachers } from '../services/api';
 import CreateTeacherDrawer from '../components/CreateTeacherDrawer';
+import { getApiErrorMessage } from '../utils/errors';
 
 const { Text } = Typography;
 
@@ -27,7 +28,7 @@ const TeacherListPage = () => {
                 total: res.data.totalItems,
             });
         } catch (error) {
-            message.error('Tải danh sách giáo viên thất bại');
+            message.error(getApiErrorMessage(error, 'Tải danh sách giáo viên thất bại'));
         } finally {
             setLoading(false);
         }

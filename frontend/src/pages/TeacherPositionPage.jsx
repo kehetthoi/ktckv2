@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Table, Button, Drawer, Form, Input, message, Tag, Space, Radio } from 'antd';
 import { PlusOutlined, EllipsisOutlined } from '@ant-design/icons';
 import { getTeacherPositions, createTeacherPosition } from '../services/api';
+import { getApiErrorMessage, isFormValidationError } from '../utils/errors';
 
 const TeacherPositionPage = () => {
     const [positions, setPositions] = useState([]);
@@ -15,7 +16,7 @@ const TeacherPositionPage = () => {
             const res = await getTeacherPositions();
             setPositions(res.data);
         } catch (error) {
-            message.error('Tải danh sách vị trí thất bại');
+            message.error(getApiErrorMessage(error, 'Tải danh sách vị trí thất bại'));
         } finally {
             setLoading(false);
         }
@@ -43,7 +44,9 @@ const TeacherPositionPage = () => {
             onCloseDrawer();
             fetchPositions();
         } catch (error) {
-            message.error(error.response?.data?.message || 'Tạo vị trí thất bại');
+            if (!isFormValidationError(error)) {
+                message.error(getApiErrorMessage(error, 'Tạo vị trí thất bại'));
+            }
         }
     };
 
