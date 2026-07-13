@@ -15,10 +15,13 @@ const generateUniqueTeacherCode = async () => {
   return code;
 };
 
+const isNonEmptyString = (value) =>
+  typeof value === "string" && value.trim().length > 0;
+
 export const getAllTeachers = async (req, res) => {
   try {
-    const page = parseInt(req.query.page) || 1;
-    const limit = parseInt(req.query.limit) || 10;
+    const page = Math.max(parseInt(req.query.page, 10) || 1, 1);
+    const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 10, 1), 100);
     const skip = (page - 1) * limit;
 
     const teachers = await Teacher.find({ isDeleted: false })
@@ -55,7 +58,8 @@ export const getAllTeachers = async (req, res) => {
       totalItems: totalTeachers,
     });
   } catch (error) {
-    res.status(500).json({ message: "Error fetching teachers", error });
+    console.error("Error fetching teachers:", error);
+    res.status(500).json({ message: "Error fetching teachers" });
   }
 };
 
@@ -75,6 +79,15 @@ export const createTeacher = async (req, res) => {
       teacherPositions,
       degrees,
     } = req.body;
+
+    if (!isNonEmptyString(name) || !isNonEmptyString(email)) {
+      await session.abortTransaction();
+      session.endSession();
+      return res
+        .status(400)
+        .json({ message: "Valid name and email are required" });
+    }
+
     const existingUser = await User.findOne({ email }).session(session);
     if (existingUser) {
       await session.abortTransaction();
@@ -114,8 +127,7 @@ export const createTeacher = async (req, res) => {
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
-    res
-      .status(500)
-      .json({ message: "Error creating teacher", error: error.message });
+    console.error("Error creating teacher:", error);
+    res.status(500).json({ message: "Error creating teacher" });
   }
 };
