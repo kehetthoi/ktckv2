@@ -1,7 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Table, Button, Drawer, Form, Input, message, Tag, Space, Radio } from 'antd';
+import { Table, Button, Drawer, Form, Input, message, Space, Radio } from 'antd';
 import { PlusOutlined, EllipsisOutlined } from '@ant-design/icons';
 import { getTeacherPositions, createTeacherPosition } from '../services/api';
+import { getErrorMessage } from '../utils/errors';
+import StatusTag from '../components/StatusTag';
 
 const TeacherPositionPage = () => {
     const [positions, setPositions] = useState([]);
@@ -14,7 +16,7 @@ const TeacherPositionPage = () => {
         try {
             const res = await getTeacherPositions();
             setPositions(res.data);
-        } catch (error) {
+        } catch {
             message.error('Tải danh sách vị trí thất bại');
         } finally {
             setLoading(false);
@@ -43,7 +45,7 @@ const TeacherPositionPage = () => {
             onCloseDrawer();
             fetchPositions();
         } catch (error) {
-            message.error(error.response?.data?.message || 'Tạo vị trí thất bại');
+            message.error(getErrorMessage(error, 'Tạo vị trí thất bại'));
         }
     };
 
@@ -56,7 +58,7 @@ const TeacherPositionPage = () => {
             dataIndex: 'isActive',
             key: 'isActive',
             render: isActive => (
-                <Tag color={isActive ? 'success' : 'default'}>{isActive ? 'Hoạt động' : 'Ngừng'}</Tag>
+                <StatusTag active={isActive} activeText="Hoạt động" inactiveText="Ngừng" />
             ),
         },
         { title: 'Mô tả', dataIndex: 'des', key: 'des' },

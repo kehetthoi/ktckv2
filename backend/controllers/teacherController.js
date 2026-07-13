@@ -1,6 +1,7 @@
 import Teacher from "../models/teacherModel.js";
 import User from "../models/userModel.js";
 import mongoose from "mongoose";
+import { sendError } from "../utils/response.js";
 
 const generateUniqueTeacherCode = async () => {
   let code;
@@ -55,7 +56,7 @@ export const getAllTeachers = async (req, res) => {
       totalItems: totalTeachers,
     });
   } catch (error) {
-    res.status(500).json({ message: "Error fetching teachers", error });
+    sendError(res, 500, "Error fetching teachers", error);
   }
 };
 
@@ -79,7 +80,7 @@ export const createTeacher = async (req, res) => {
     if (existingUser) {
       await session.abortTransaction();
       session.endSession();
-      return res.status(400).json({ message: "Email already exists" });
+      return sendError(res, 400, "Email already exists");
     }
 
     const newUser = new User({
@@ -114,8 +115,6 @@ export const createTeacher = async (req, res) => {
   } catch (error) {
     await session.abortTransaction();
     session.endSession();
-    res
-      .status(500)
-      .json({ message: "Error creating teacher", error: error.message });
+    sendError(res, 500, "Error creating teacher", error.message);
   }
 };

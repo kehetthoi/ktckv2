@@ -5,6 +5,7 @@ import {
 } from 'antd';
 import { PlusOutlined, UserOutlined, MinusCircleOutlined } from '@ant-design/icons';
 import { getTeacherPositions, createTeacher } from '../services/api';
+import { getErrorMessage } from '../utils/errors';
 
 const { Option } = Select;
 const { Title } = Typography;
@@ -19,7 +20,7 @@ const CreateTeacherDrawer = ({ visible, onClose, onSuccess }) => {
                 try {
                     const res = await getTeacherPositions();
                     setPositions(res.data);
-                } catch (error) {
+                } catch {
                     message.error('Không tải được danh sách vị trí công tác');
                 }
             };
@@ -40,7 +41,7 @@ const CreateTeacherDrawer = ({ visible, onClose, onSuccess }) => {
             onSuccess();
             form.resetFields();
         } catch (error) {
-            message.error(error.response?.data?.message || 'Tạo giáo viên thất bại');
+            message.error(getErrorMessage(error, 'Tạo giáo viên thất bại'));
         } finally {
             setLoading(false);
         }
